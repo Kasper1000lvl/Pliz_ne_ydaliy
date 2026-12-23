@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <title>Crisis HQ - Прототип</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://cdn.jsdelivr.net/npm/fontsource-fira-code@5.0.0/index.css');
+        
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --bg-panel: rgba(30, 41, 59, 0.7);
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border-color: rgba(148, 163, 184, 0.1);
+            --border-strong: rgba(71, 85, 105, 0.5);
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --danger: #ef4444;
+            --warning: #fbbf24;
+            --success: #10b981;
+            --card-bg: #1e293b;
+            --card-hover: #334155;
+            --input-bg: #0f172a;
+            --shadow-color: rgba(0, 0, 0, 0.3);
+            --modal-bg: rgba(0, 0, 0, 0.9);
+            --overlay-bg: rgba(0, 0, 0, 0.8);
+            --theme-icon-sun: none;
+            --theme-icon-moon: block;
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #f1f5f9;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #e2e8f0;
+            --bg-panel: rgba(255, 255, 255, 0.85);
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --border-color: rgba(15, 23, 42, 0.1);
+            --border-strong: rgba(15, 23, 42, 0.2);
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --danger: #dc2626;
+            --warning: #d97706;
+            --success: #059669;
+            --card-bg: #ffffff;
+            --card-hover: #f8fafc;
+            --input-bg: #f8fafc;
+            --shadow-color: rgba(15, 23, 42, 0.1);
+            --modal-bg: rgba(15, 23, 42, 0.85);
+            --overlay-bg: rgba(15, 23, 42, 0.7);
+            --theme-icon-sun: block;
+            --theme-icon-moon: none;
+        }
+
+        * { -webkit-tap-highlight-color: transparent; }
+        
+        html, body {
+            font-family: 'Fira Code', monospace;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            overflow: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-secondary); }
+        ::-webkit-scrollbar-thumb { background: var(--bg-tertiary); border-radius: 4px; }
+
+        .glass-panel {
+            background: var(--bg-panel);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 6px -1px var(--shadow-color);
+            transition: all 0.3s ease;
+        }
+
+        .resource-card { 
+            transition: all 0.3s ease; 
+            background: var(--card-bg);
+            border-color: var(--border-color);
+        }
+        .resource-card:hover { 
+            transform: translateY(-2px); 
+            border-color: var(--accent);
+            background: var(--card-hover);
+        }
+
+        .btn-action { 
+            position: relative; 
+            overflow: hidden; 
+            transition: all 0.2s; 
+            background: var(--card-bg);
+            border-color: var(--border-color);
+        }
+        .btn-action:hover { border-color: var(--accent); background: var(--card-hover); }
+        .btn-action:active { transform: scale(0.98); }
+
+        .theme-toggle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: var(--text-primary);
+        }
+        .theme-toggle:hover { background: var(--bg-tertiary); transform: rotate(15deg); }
+        .theme-toggle .sun-icon { display: var(--theme-icon-sun); }
+        .theme-toggle .moon-icon { display: var(--theme-icon-moon); }
+
+        [data-theme="dark"] .crt::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.04), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.04));
+            z-index: 2;
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+        }
+
+        .log-entry {
+            animation: slideIn 0.3s ease-out forwards;
+            opacity: 0;
+            transform: translateX(-10px);
+        }
+        @keyframes slideIn {
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .boss-avatar { animation: float 3s ease-in-out infinite; }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .typing-cursor::after {
+            content: '|';
+            animation: blink 1s step-start infinite;
+            color: var(--accent);
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.97); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .rules-section {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            transition: all 0.3s;
+        }
+        .rules-section:hover {
+            border-color: var(--accent);
+            transform: translateY(-2px);
+        }
+
+        .rules-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        #daily-report-modal { animation: fadeIn 0.4s ease; }
+
+        .report-line {
+            opacity: 0;
+            animation: reportLineIn 0.4s ease forwards;
+        }
+        @keyframes reportLineIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .status-stable { background: rgba(16, 185, 129, 0.15); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3); }
+        .status-worry { background: rgba(251, 191, 36, 0.15); color: var(--warning); border: 1px solid rgba(251, 191, 36, 0.3); }
+        .status-critical { background: rgba(239, 68, 68, 0.15); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); animation: pulse 2s infinite; }
+        
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+        }
+
+        .recommendation-card {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.08), var(--card-bg));
+            border-left: 3px solid var(--accent);
+            padding: 10px 14px;
+            border-radius: 0 8px 8px 0;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .recommendation-card:hover {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), var(--card-hover));
+            transform: translateX(2px);
+        }
+        .recommendation-card.urgent {
+            border-left-color: var(--danger);
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.08), var(--card-bg));
+        }
+        .recommendation-card.warning {
+            border-left-color: var(--warning);
+            background: linear-gradient(135deg, rgba(251, 191, 36, 0.08), var(--card-bg));
+        }
+
+        #mobile-nav {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+            z-index: 40;
+            padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+            box-shadow: 0 -4px 12px var(--shadow-color);
+        }
+
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 8px 4px;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+            border-radius: 8px;
+            font-size: 10px;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+        }
+        .nav-item.active { color: var(--accent); }
+        .nav-item svg { width: 22px; height: 22px; }
+
+        @media (max-width: 1023px) {
+            #mobile-nav { display: flex; }
+            main { padding-bottom: 80px !important; }
+            .mobile-section { display: none; }
+            .mobile-section.active {
+                display: flex;
+                flex-direction: column;
+                flex: 1;
+                gap: 1rem;
+                width: 100%;
+            }
+            main {
+                flex-direction: column !important;
+                overflow-y: auto;
+                padding: 12px !important;
+                gap: 12px !important;
+            }
+            header { padding: 0 12px !important; height: 56px !important; }
+            header h1 { font-size: 14px !important; }
+            header h1 span { display: none; }
+            #day-display { font-size: 16px !important; }
+            #btn-next-turn { padding: 8px 12px !important; font-size: 11px !important; }
+            #btn-next-turn span { display: none; }
+            aside, section { width: 100% !important; min-width: 0 !important; }
+            .glass-panel { border-radius: 12px; }
+        }
+
+        @media (max-width: 380px) {
+            .resource-card { padding: 8px !important; }
+            .resource-card span.text-sm { font-size: 11px !important; }
+            .btn-action { padding: 10px !important; }
+        }
+
+        #tutorial-pointer {
+            position: fixed;
+            z-index: 9999;
+            pointer-events: none;
+            transition: left 0.8s cubic-bezier(0.68, -0.55, 0.27, 1.55), 
+                        top 0.8s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            filter: drop-shadow(0 0 20px rgba(250, 204, 21, 0.8));
+        }
+
+        #tutorial-pointer svg { animation: pointerBounce 1.2s ease-in-out infinite; }
+        @keyframes pointerBounce {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(-8px, -8px) scale(1.1); }
+        }
+
+        #tutorial-tooltip {
+            position: fixed;
+            z-index: 10000;
+            max-width: 320px;
+            padding: 14px 18px;
+            background: linear-gradient(135deg, rgba(30, 58, 138, 0.95), rgba(30, 41, 59, 0.95));
+            border: 2px solid var(--warning);
+            border-radius: 12px;
+            box-shadow: 0 0 30px rgba(251, 191, 36, 0.4), 0 10px 30px rgba(0,0,0,0.5);
+            transition: left 0.8s cubic-bezier(0.68, -0.55, 0.27, 1.55), 
+                        top 0.8s cubic-bezier(0.68, -0.55, 0.27, 1.55),
+                        opacity 0.3s ease;
+            pointer-events: auto;
+        }
+
+        #tutorial-tooltip::before {
+            content: '🎯 ПОДСКАЗКА';
+            display: block;
+            font-size: 10px;
+            color: var(--warning);
+            letter-spacing: 2px;
+            margin-bottom: 6px;
+            font-weight: bold;
+        }
+
+        #tutorial-tooltip .tip-text { color: #f1f5f9; font-size: 13px; line-height: 1.5; margin-bottom: 12px; }
+        #tutorial-tooltip .tip-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        #tutorial-tooltip .tip-counter { font-size: 10px; color: #94a3b8; }
+        #tutorial-tooltip button {
+            background: var(--warning);
+            color: #0f172a;
+            font-weight: bold;
+            font-size: 11px;
+            padding: 6px 14px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            letter-spacing: 1px;
+        }
+        #tutorial-tooltip button.skip { background: transparent; color: #94a3b8; border: 1px solid #475569; }
+
+        .tutorial-highlight {
+            position: relative;
+            z-index: 9998;
+            animation: highlightPulse 1.5s ease-in-out infinite;
+        }
+        @keyframes highlightPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.6); }
+            50% { box-shadow: 0 0 0 8px rgba(251, 191, 36, 0); }
+        }
+
+        #tutorial-dim {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 9997;
+            pointer-events: none;
+            transition: opacity 0.5s;
+        }
+
+        .modal-bg { background: var(--modal-bg); }
+        .overlay-bg { background: var(--overlay-bg); }
+        .text-themed-primary { color: var(--text-primary); }
+        .text-themed-secondary { color: var(--text-secondary); }
+        .text-themed-muted { color: var(--text-muted); }
+        .bg-themed { background-color: var(--bg-primary); }
+        .bg-themed-secondary { background-color: var(--bg-secondary); }
+        .border-themed { border-color: var(--border-color); }
+
+        /* === STICKY ACCEPT BUTTON === */
+        .rules-accept-bar {
+            position: sticky;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 10;
+            padding: 16px 20px;
+            background: linear-gradient(to top, var(--bg-secondary) 60%, transparent);
+            backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 12px;
+            border-top: 1px solid var(--border-color);
+            margin-top: -1px;
+        }
+
+        .rules-accept-bar::before {
+            content: '';
+            position: absolute;
+            top: -20px;
+            left: 0;
+            right: 0;
+            height: 20px;
+            background: linear-gradient(to top, var(--bg-secondary), transparent);
+            pointer-events: none;
+        }
+
+        .accept-btn {
+            position: relative;
+            padding: 12px 32px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+            color: white;
+            font-weight: bold;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.4), 0 0 0 1px rgba(255,255,255,0.1) inset;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            overflow: hidden;
+        }
+        .accept-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.6s;
+        }
+        .accept-btn:hover::before { left: 100%; }
+        .accept-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.6), 0 0 0 1px rgba(255,255,255,0.2) inset;
+        }
+        .accept-btn:active { transform: translateY(0); }
+
+        @supports (padding: max(0px)) {
+            #mobile-nav { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col crt" data-theme="dark">
+
+    <div id="tutorial-dim" class="hidden"></div>
+
+    <div id="tutorial-pointer" class="hidden">
+        <svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="arrowGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#fde047"/>
+                    <stop offset="100%" stop-color="#f59e0b"/>
+                </linearGradient>
+                <filter id="arrowGlow">
+                    <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+                    <feMerge>
+                        <feMergeNode in="coloredBlur"/>
+                        <feMergeNode in="SourceGraphic"/>
+                    </feMerge>
+                </filter>
+            </defs>
+            <path d="M 10 10 L 50 32 L 30 32 L 25 50 L 18 48 L 23 32 L 10 32 Z" 
+                  fill="url(#arrowGrad)" stroke="#78350f" stroke-width="2" filter="url(#arrowGlow)"/>
+        </svg>
+    </div>
+
+    <div id="tutorial-tooltip" class="hidden">
+        <div class="tip-text" id="tip-text-content"></div>
+        <div class="tip-nav">
+            <span class="tip-counter" id="tip-counter">1 / 5</span>
+            <div class="flex gap-2">
+                <button class="skip" onclick="tutorialSystem.skip()">ПРОПУСТИТЬ</button>
+                <button onclick="tutorialSystem.next()">ДАЛЕЕ →</button>
+            </div>
+        </div>
+    </div>
+
+    <header class="h-14 md:h-16 border-b flex items-center justify-between px-3 md:px-6 shrink-0 z-10 bg-themed-secondary border-themed" style="border-bottom: 1px solid var(--border-color);">
+        <div class="flex items-center gap-2 md:gap-3">
+            <div class="w-7 h-7 md:w-8 md:h-8 rounded flex items-center justify-center font-bold text-white text-xs md:text-sm" style="background: var(--accent);">HQ</div>
+            <h1 class="text-sm md:text-xl font-bold tracking-wider" style="color: var(--accent);">CRISIS <span class="text-themed-primary">HEADQUARTERS</span></h1>
+        </div>
+        <div class="flex items-center gap-2 md:gap-4 text-xs md:text-sm">
+            <div class="flex flex-col items-end">
+                <span class="text-themed-muted text-[10px] uppercase hidden md:block">Неделя</span>
+                <span id="day-display" class="font-bold text-sm md:text-xl text-themed-primary">1 / 60</span>
+            </div>
+            <button class="theme-toggle" onclick="themeSystem.toggle()" title="Сменить тему">
+                <svg class="sun-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                <svg class="moon-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            </button>
+            <button id="btn-next-turn" onclick="game.nextTurn()" class="text-white px-3 md:px-6 py-2 rounded font-bold shadow-lg flex items-center gap-2" style="background: var(--accent); box-shadow: 0 4px 12px var(--shadow-color);">
+                <span class="hidden md:inline">СЛЕДУЮЩАЯ НЕДЕЛЯ</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-1 flex overflow-hidden p-3 md:p-4 gap-3 md:gap-4">
+        
+        <aside id="mobile-section-0" class="mobile-section active w-full md:w-1/4 flex flex-col gap-3 md:gap-4 md:min-w-[280px]">
+            <div id="panel-resources" class="glass-panel rounded-xl p-3 md:p-4 flex-1 flex flex-col gap-2 md:gap-3">
+                <h2 class="text-[10px] md:text-xs font-bold text-themed-muted uppercase tracking-widest mb-1 md:mb-2 border-b pb-2" style="border-color: var(--border-color);">Ресурсы Штаба</h2>
+                <div id="resources-container" class="grid grid-cols-1 gap-2 md:gap-3"></div>
+            </div>
+
+            <div id="panel-hidden" class="glass-panel rounded-xl p-3 md:p-4 flex-1 md:flex-none md:h-1/3 flex flex-col">
+                <h2 class="text-[10px] md:text-xs font-bold text-themed-muted uppercase tracking-widest mb-1 md:mb-2 border-b pb-2 flex justify-between items-center" style="border-color: var(--border-color);">
+                    Разведданные
+                    <span class="text-[10px] px-2 py-0.5 rounded border" style="background: rgba(239, 68, 68, 0.15); color: var(--danger); border-color: rgba(239, 68, 68, 0.3);">СЕКРЕТНО</span>
+                </h2>
+                <div class="flex-1 flex flex-col justify-center gap-3 md:gap-4 relative">
+                    <div class="absolute inset-0 flex items-center justify-center opacity-10 pointer-events-none">
+                        <svg class="w-full h-full" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="40" stroke="currentColor" stroke-width="1" fill="none" />
+                            <circle cx="50" cy="50" r="30" stroke="currentColor" stroke-width="1" fill="none" />
+                            <circle cx="50" cy="50" r="20" stroke="currentColor" stroke-width="1" fill="none" />
+                        </svg>
+                    </div>
+                    <div class="space-y-2 z-10">
+                        <div class="flex justify-between text-[10px] md:text-xs">
+                            <span class="text-themed-muted">Усталость инфраструктуры</span>
+                            <span id="stat-infra" style="color: var(--warning);">???</span>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full overflow-hidden" style="background: var(--bg-tertiary);">
+                            <div id="bar-infra" class="h-full w-0 transition-all duration-1000" style="background: var(--warning);"></div>
+                        </div>
+                        <div class="flex justify-between text-[10px] md:text-xs mt-2">
+                            <span class="text-themed-muted">Коррупция</span>
+                            <span id="stat-corr" style="color: #a855f7;">???</span>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full overflow-hidden" style="background: var(--bg-tertiary);">
+                            <div id="bar-corr" class="h-full w-0 transition-all duration-1000" style="background: #a855f7;"></div>
+                        </div>
+                        <div class="flex justify-between text-[10px] md:text-xs mt-2">
+                            <span class="text-themed-muted">Внешняя угроза</span>
+                            <span id="stat-threat" style="color: var(--danger);">???</span>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full overflow-hidden" style="background: var(--bg-tertiary);">
+                            <div id="bar-threat" class="h-full w-0 transition-all duration-1000" style="background: var(--danger);"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <section id="mobile-section-1" class="mobile-section flex-1 flex flex-col gap-3 md:gap-4">
+            <div class="glass-panel rounded-xl h-[220px] md:h-1/3 relative overflow-hidden flex items-center justify-center">
+                <div class="absolute top-2 left-2 text-[10px] text-themed-muted font-mono z-10">SYSTEM_MONITOR_V.1.0</div>
+                <canvas id="cityCanvas" class="w-full h-full"></canvas>
+                <div id="event-overlay" class="absolute inset-0 flex items-center justify-center overlay-bg z-20 hidden backdrop-blur-sm">
+                    <div class="max-w-md p-4 md:p-6 border-l-4 mx-4 shadow-2xl" style="background: var(--card-bg); border-color: var(--warning);">
+                        <h3 id="overlay-title" class="text-lg md:text-xl font-bold mb-2" style="color: var(--warning);">СОБЫТИЕ</h3>
+                        <p id="overlay-desc" class="text-themed-secondary text-sm leading-relaxed mb-4">Описание события...</p>
+                        <div id="overlay-effects" class="text-xs font-mono text-themed-muted mb-4 space-y-1"></div>
+                        <button onclick="ui.closeOverlay()" class="w-full py-2 rounded text-sm font-bold text-white" style="background: var(--bg-tertiary);">ПРИНЯТЬ К СВЕДЕНИЮ</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-panel rounded-xl flex-1 flex flex-col overflow-hidden">
+                <div class="p-2 md:p-3 border-b flex justify-between items-center" style="background: var(--bg-secondary); border-color: var(--border-color);">
+                    <h2 class="text-[10px] md:text-xs font-bold text-themed-muted uppercase tracking-widest">Журнал операций</h2>
+                    <div class="flex gap-2 items-center">
+                        <span class="w-2 h-2 rounded-full animate-pulse" style="background: var(--success);"></span>
+                        <span class="text-[10px]" style="color: var(--success);">ONLINE</span>
+                    </div>
+                </div>
+                <div id="log-container" class="flex-1 overflow-y-auto p-3 md:p-4 space-y-2 md:space-y-3 font-mono text-xs md:text-sm">
+                    <div class="text-themed-muted italic">>> Система инициализирована. Ожидание приказов...</div>
+                </div>
+            </div>
+        </section>
+
+        <aside id="mobile-section-2" class="mobile-section w-full md:w-1/4 md:min-w-[300px] glass-panel rounded-xl p-3 md:p-4 flex flex-col">
+            <h2 class="text-[10px] md:text-xs font-bold text-themed-muted uppercase tracking-widest mb-3 md:mb-4 border-b pb-2" style="border-color: var(--border-color);">Приказы штаба</h2>
+            <div class="flex-1 overflow-y-auto pr-1 md:pr-2 space-y-2 md:space-y-3" id="actions-container"></div>
+            <div class="mt-3 md:mt-4 pt-3 md:pt-4 border-t" style="border-color: var(--border-color);">
+                <div class="flex justify-between items-center text-xs text-themed-muted mb-2">
+                    <span>Сохранение:</span>
+                    <span id="save-status" style="color: var(--success);">Готово</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="game.saveGame()" class="py-2 rounded text-xs font-bold transition text-white" style="background: var(--bg-tertiary);">СОХРАНИТЬ</button>
+                    <button onclick="game.loadGame()" class="py-2 rounded text-xs font-bold transition text-white" style="background: var(--bg-tertiary);">ЗАГРУЗИТЬ</button>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <nav id="mobile-nav">
+        <div class="flex w-full">
+            <div class="nav-item active" onclick="mobileNav.switchTo(0)">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                <span>ШТАБ</span>
+            </div>
+            <div class="nav-item" onclick="mobileNav.switchTo(1)">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                <span>ЖУРНАЛ</span>
+            </div>
+            <div class="nav-item" onclick="mobileNav.switchTo(2)">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                <span>ПРИКАЗЫ</span>
+            </div>
+        </div>
+    </nav>
+
+    <div id="game-over-modal" class="fixed inset-0 z-50 modal-bg flex items-center justify-center hidden p-4">
+        <div class="max-w-lg w-full border p-6 md:p-8 rounded-xl shadow-2xl text-center" style="background: var(--card-bg); border-color: var(--border-strong);">
+            <h2 id="go-title" class="text-3xl md:text-4xl font-bold mb-4 text-themed-primary">ИГРА ОКОНЧЕНА</h2>
+            <p id="go-reason" class="text-base md:text-lg text-themed-secondary mb-8">Причина поражения...</p>
+            <div class="grid grid-cols-2 gap-4 text-left p-4 rounded mb-8 text-sm" style="background: var(--bg-secondary);">
+                <div class="text-themed-secondary">Прожито дней: <span id="go-days" class="text-themed-primary font-bold float-right">0</span></div>
+                <div class="text-themed-secondary">Финальный бюджет: <span id="go-budget" class="text-themed-primary font-bold float-right">0</span></div>
+                <div class="text-themed-secondary">Доверие: <span id="go-trust" class="text-themed-primary font-bold float-right">0%</span></div>
+            </div>
+            <button onclick="location.reload()" class="text-white px-8 py-3 rounded font-bold text-lg w-full" style="background: var(--accent);">НОВАЯ ИГРА</button>
+        </div>
+    </div>
+
+    <div id="daily-report-modal" class="fixed inset-0 z-40 modal-bg flex items-center justify-center hidden p-3 md:p-4 overflow-y-auto">
+        <div class="max-w-2xl w-full border rounded-xl shadow-2xl overflow-hidden my-4" style="background: var(--card-bg); border-color: var(--border-strong);">
+            <div class="p-4 md:p-5 border-b flex items-center justify-between" style="background: var(--bg-secondary); border-color: var(--border-color);">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background: rgba(59, 130, 246, 0.2); border: 1px solid var(--accent); color: var(--accent);">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                    </div>
+                    <div>
+                        <div class="text-[10px] font-mono tracking-widest uppercase" style="color: var(--accent);">Утренняя сводка</div>
+                        <h2 class="text-sm md:text-lg font-bold text-themed-primary">НЕДЕЛЯ <span id="report-week">1</span> // БРИФИНГ</h2>
+                    </div>
+                </div>
+                <div id="report-status-badge" class="status-badge status-stable">
+                    <span class="w-2 h-2 rounded-full bg-current"></span>
+                    <span id="report-status-text">СТАБИЛЬНО</span>
+                </div>
+            </div>
+
+            <div class="p-4 md:p-5 max-h-[60vh] overflow-y-auto space-y-4">
+                <div class="report-line" style="animation-delay: 0.1s">
+                    <div class="text-[10px] text-themed-muted uppercase tracking-widest mb-2 flex items-center gap-2">
+                        <span class="w-1 h-1 rounded-full" style="background: var(--accent);"></span>Общая ситуация в стране
+                    </div>
+                    <p id="report-summary" class="text-themed-secondary text-sm leading-relaxed"></p>
+                </div>
+                <div class="report-line" style="animation-delay: 0.2s">
+                    <div class="text-[10px] text-themed-muted uppercase tracking-widest mb-2 flex items-center gap-2">
+                        <span class="w-1 h-1 rounded-full" style="background: var(--success);"></span>Анализ ресурсов
+                    </div>
+                    <div id="report-resources" class="space-y-1.5"></div>
+                </div>
+                <div class="report-line" style="animation-delay: 0.3s">
+                    <div class="text-[10px] text-themed-muted uppercase tracking-widest mb-2 flex items-center gap-2">
+                        <span class="w-1 h-1 rounded-full" style="background: var(--danger);"></span>Разведсводка / Слухи
+                    </div>
+                    <div id="report-intel" class="space-y-1.5"></div>
+                </div>
+                <div class="report-line" style="animation-delay: 0.4s">
+                    <div class="text-[10px] text-themed-muted uppercase tracking-widest mb-2 flex items-center gap-2">
+                        <span class="w-1 h-1 rounded-full" style="background: #06b6d4;"></span>Экономические тренды
+                    </div>
+                    <p id="report-economy" class="text-themed-secondary text-sm leading-relaxed"></p>
+                </div>
+                <div class="report-line" style="animation-delay: 0.5s">
+                    <div class="text-[10px] text-themed-muted uppercase tracking-widest mb-2 flex items-center gap-2">
+                        <span class="w-1 h-1 rounded-full" style="background: var(--warning);"></span>Рекомендации штабу
+                    </div>
+                    <div id="report-recommendations" class="space-y-2"></div>
+                </div>
+                <div id="report-pending-wrap" class="report-line hidden" style="animation-delay: 0.6s">
+                    <div class="text-[10px] text-themed-muted uppercase tracking-widest mb-2 flex items-center gap-2">
+                        <span class="w-1 h-1 rounded-full" style="background: #a855f7;"></span>Ожидаемые события
+                    </div>
+                    <div id="report-pending" class="space-y-1"></div>
+                </div>
+            </div>
+
+            <div class="p-3 md:p-4 border-t flex justify-between items-center" style="background: var(--bg-secondary); border-color: var(--border-color);">
+                <div class="text-[10px] text-themed-muted font-mono hidden md:block">CLASSIFIED // EYES ONLY</div>
+                <div class="text-[10px] text-themed-muted font-mono md:hidden">СЕКРЕТНО</div>
+                <button onclick="dailyReport.close()" class="group relative px-6 md:px-8 py-2 text-white font-bold rounded transition-all shadow-lg text-sm" style="background: var(--accent);">
+                    <span class="relative z-10 flex items-center gap-2">
+                        ПРИНЯТЬ
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+                    </span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RULES MODAL — with sticky accept button at the top -->
+    <div id="rules-modal" class="fixed inset-0 z-50 modal-bg flex items-center justify-center overflow-y-auto p-3 md:p-4">
+        <div class="max-w-5xl w-full border rounded-xl shadow-2xl overflow-hidden my-4 flex flex-col max-h-[95vh]" style="background: var(--card-bg); border-color: var(--border-strong);">
+            
+            <!-- STICKY HEADER WITH ACCEPT BUTTON -->
+            <div class="relative shrink-0" style="background: var(--bg-secondary); border-bottom: 1px solid var(--border-color);">
+                <div class="absolute top-0 left-0 w-full h-1 opacity-50" style="background: linear-gradient(to right, transparent, var(--accent), transparent);"></div>
+                
+                <div class="p-4 md:p-6">
+                    <div class="flex items-center gap-3 md:gap-4 mb-2">
+                        <div class="w-10 h-10 md:w-12 md:h-12 rounded-lg flex items-center justify-center font-bold text-white text-lg md:text-xl shadow-lg" style="background: var(--accent);">HQ</div>
+                        <div class="flex-1">
+                            <h1 class="text-xl md:text-3xl font-bold text-themed-primary tracking-wider">КРИЗИСНЫЙ ШТАБ</h1>
+                            <p class="text-xs md:text-sm font-mono" style="color: var(--accent);">CRISIS HEADQUARTERS // BRIEFING PROTOCOL</p>
+                        </div>
+                    </div>
+                    <p class="text-themed-secondary text-xs md:text-sm mt-2 md:mt-3">Ознакомьтесь с правилами перед началом миссии. Незнание протокола не освобождает от ответственности.</p>
+                </div>
+
+                <!-- STICKY ACCEPT BUTTON BAR -->
+                <div class="rules-accept-bar">
+                    <div class="flex items-center gap-3 mr-auto">
+                        <div class="w-2 h-2 rounded-full animate-pulse" style="background: var(--warning);"></div>
+                        <span class="text-[10px] md:text-xs font-mono uppercase tracking-widest" style="color: var(--warning);">Требуется ваше подтверждение</span>
+                    </div>
+                    <button onclick="rulesSystem.accept()" class="accept-btn">
+                        <span>ПРИНЯТЬ ПРОТОКОЛ</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- SCROLLABLE CONTENT -->
+            <div class="flex-1 overflow-y-auto p-4 md:p-8 space-y-4 md:space-y-6">
+                <div class="rules-section">
+                    <div class="flex items-start gap-3 md:gap-4">
+                        <div class="rules-icon" style="background: rgba(59, 130, 246, 0.15); color: var(--accent);">🎯</div>
+                        <div class="flex-1">
+                            <h3 class="text-base md:text-lg font-bold text-themed-primary mb-2">Цель миссии</h3>
+                            <p class="text-themed-secondary text-xs md:text-sm leading-relaxed">Вы — глава антикризисного штаба города-государства. <b style="color: var(--accent);">Продержитесь 60 недель</b>, управляя бюджетом, доверием граждан, продовольствием, энергией и политическим капиталом. Каждое ваше решение имеет последствия — иногда отложенные на несколько ходов.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rules-section">
+                    <div class="flex items-start gap-3 md:gap-4">
+                        <div class="rules-icon" style="background: rgba(16, 185, 129, 0.15); color: var(--success);">💼</div>
+                        <div class="flex-1">
+                            <h3 class="text-base md:text-lg font-bold text-themed-primary mb-2 md:mb-3">Видимые ресурсы</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-3 text-xs md:text-sm">
+                                <div class="flex items-center gap-2"><span class="font-bold" style="color: var(--success);">$</span><span class="text-themed-secondary"><b class="text-themed-primary">Бюджет</b> — деньги на операции</span></div>
+                                <div class="flex items-center gap-2"><span class="font-bold" style="color: #ec4899;">♥</span><span class="text-themed-secondary"><b class="text-themed-primary">Доверие</b> — поддержка народа</span></div>
+                                <div class="flex items-center gap-2"><span class="font-bold" style="color: var(--warning);">🌾</span><span class="text-themed-secondary"><b class="text-themed-primary">Продовольствие</b> — запасы еды</span></div>
+                                <div class="flex items-center gap-2"><span class="font-bold" style="color: #06b6d4;">⚡</span><span class="text-themed-secondary"><b class="text-themed-primary">Энергия</b> — электричество</span></div>
+                                <div class="flex items-center gap-2"><span class="font-bold" style="color: #6366f1;">★</span><span class="text-themed-secondary"><b class="text-themed-primary">Полит. капитал</b> — влияние</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rules-section">
+                    <div class="flex items-start gap-3 md:gap-4">
+                        <div class="rules-icon" style="background: rgba(239, 68, 68, 0.15); color: var(--danger);">🕵️</div>
+                        <div class="flex-1">
+                            <h3 class="text-base md:text-lg font-bold text-themed-primary mb-2">Скрытые индикаторы</h3>
+                            <p class="text-themed-secondary text-xs md:text-sm leading-relaxed mb-2">Три параметра растут незаметно. Вы видите только косвенные признаки — слухи:</p>
+                            <ul class="text-xs md:text-sm text-themed-secondary space-y-1 ml-4 list-disc">
+                                <li><b style="color: var(--warning);">Усталость инфраструктуры</b> — приводит к авариям</li>
+                                <li><b style="color: #a855f7;">Коррупция</b> — ворует бюджет</li>
+                                <li><b style="color: var(--danger);">Внешняя угроза</b> — провоцирует атаки</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rules-section">
+                    <div class="flex items-start gap-3 md:gap-4">
+                        <div class="rules-icon" style="background: rgba(251, 191, 36, 0.15); color: var(--warning);">⏳</div>
+                        <div class="flex-1">
+                            <h3 class="text-base md:text-lg font-bold text-themed-primary mb-2">Отложенные последствия</h3>
+                            <p class="text-themed-secondary text-xs md:text-sm leading-relaxed">Каждое действие может создать <b style="color: var(--warning);">Consequence</b>, срабатывающий через <b class="text-themed-primary">2–5 ходов</b>. Планируйте наперёд!</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rules-section">
+                    <div class="flex items-start gap-3 md:gap-4">
+                        <div class="rules-icon" style="background: rgba(6, 182, 212, 0.15); color: #06b6d4;">📈</div>
+                        <div class="flex-1">
+                            <h3 class="text-base md:text-lg font-bold text-themed-primary mb-2">Динамическая экономика</h3>
+                            <p class="text-themed-secondary text-xs md:text-sm leading-relaxed">Цены зависят от ваших действий. Массовая скупка зерна повышает цену. Доверие влияет на налоги.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rules-section">
+                    <div class="flex items-start gap-3 md:gap-4">
+                        <div class="rules-icon" style="background: rgba(244, 63, 94, 0.15); color: #f43f5e;">⚠️</div>
+                        <div class="flex-1">
+                            <h3 class="text-base md:text-lg font-bold text-themed-primary mb-2 md:mb-3">Условия победы и поражения</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 text-xs md:text-sm">
+                                <div class="p-3 rounded" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3);">
+                                    <div class="font-bold mb-2" style="color: var(--success);">✓ ПОБЕДА</div>
+                                    <p class="text-themed-secondary">Продержаться 60 недель, сохранив доверие выше 20.</p>
+                                </div>
+                                <div class="p-3 rounded" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3);">
+                                    <div class="font-bold mb-2" style="color: var(--danger);">✗ ПОРАЖЕНИЕ</div>
+                                    <ul class="text-themed-secondary space-y-1 list-disc ml-4">
+                                        <li>Доверие ≤ 20 → <b>бунт</b></li>
+                                        <li>Бюджет &lt; -500 → <b>дефолт</b></li>
+                                        <li>Продовольствие = 0 → <b>голод</b></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rules-section">
+                    <div class="flex items-start gap-3 md:gap-4">
+                        <div class="rules-icon" style="background: rgba(99, 102, 241, 0.15); color: #6366f1;">📰</div>
+                        <div class="flex-1">
+                            <h3 class="text-base md:text-lg font-bold text-themed-primary mb-2">Ежедневные сводки</h3>
+                            <p class="text-themed-secondary text-xs md:text-sm leading-relaxed">Каждое утро вы получаете <b style="color: #6366f1;">секретный бюллетень</b> с анализом ситуации и рекомендациями штаба. Внимательно читайте — там скрыты ключи к выживанию.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rules-section">
+                    <div class="flex items-start gap-3 md:gap-4">
+                        <div class="rules-icon" style="background: rgba(236, 72, 153, 0.15); color: #ec4899;">💡</div>
+                        <div class="flex-1">
+                            <h3 class="text-base md:text-lg font-bold text-themed-primary mb-2">Советы от Капитана Вэнса</h3>
+                            <ul class="text-xs md:text-sm text-themed-secondary space-y-1 ml-4 list-disc">
+                                <li>Баланс — ключ к выживанию. Не вкладывайтесь во что-то одно.</li>
+                                <li>Слушайте слухи — они часто предвещают реальные кризисы.</li>
+                                <li>Ремонт инфраструктуры окупается с задержкой, но окупается.</li>
+                                <li>Пропаганда даёт быстрый эффект, но усиливает коррупцию.</li>
+                                <li>Налоговый пресс вызывает внешние угрозы — будьте осторожны.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Extra bottom padding so content doesn't stick to the edge -->
+                <div class="h-4"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="boss-modal" class="fixed inset-0 z-50 modal-bg flex items-center justify-center transition-opacity duration-500 hidden p-3 md:p-4 overflow-y-auto">
+        <div class="max-w-4xl w-full border p-1 rounded-xl shadow-2xl flex flex-col md:flex-row overflow-hidden relative my-4" style="background: var(--card-bg); border-color: var(--border-strong);">
+            <div class="absolute top-0 left-0 w-full h-1 opacity-50" style="background: linear-gradient(to right, transparent, var(--accent), transparent);"></div>
+            <div class="absolute bottom-0 left-0 w-full h-1 opacity-50" style="background: linear-gradient(to right, transparent, var(--accent), transparent);"></div>
+
+            <div class="w-full md:w-1/3 p-5 md:p-8 flex flex-col items-center justify-center border-b md:border-b-0 md:border-r relative overflow-hidden" style="border-color: var(--border-color); background: var(--bg-secondary);">
+                <div class="w-32 h-32 md:w-48 md:h-48 rounded-full border-4 overflow-hidden boss-avatar relative z-10" style="border-color: var(--accent); background: var(--bg-primary); box-shadow: 0 0 30px rgba(59,130,246,0.3);">
+                    <img id="boss-img" src="" alt="Captain Vance" class="w-full h-full object-cover opacity-90">
+                </div>
+                <div class="mt-4 md:mt-6 text-center z-10">
+                    <h2 class="text-xl md:text-2xl font-bold text-themed-primary tracking-wider">КАПИТАН ВЭНС</h2>
+                    <p class="text-xs md:text-sm font-mono mt-1" style="color: var(--accent);">ГЛАВА АНТИКРИЗИСНОГО ШТАБА</p>
+                    <div class="mt-3 md:mt-4 flex gap-2 justify-center">
+                        <span class="px-2 py-1 rounded text-[10px]" style="background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.3); color: var(--accent);">УРОВЕНЬ: OMEGA</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-full md:w-2/3 p-5 md:p-8 flex flex-col justify-between">
+                <div class="mb-4 md:mb-6">
+                    <div class="flex items-center gap-2 mb-3 md:mb-4">
+                        <div class="w-2 h-2 rounded-full animate-pulse" style="background: var(--danger);"></div>
+                        <span class="text-[10px] md:text-xs font-mono uppercase tracking-widest" style="color: var(--danger);">Зашифрованный канал</span>
+                    </div>
+                    <div id="boss-text" class="text-sm md:text-lg text-themed-secondary leading-relaxed font-light min-h-[100px] md:min-h-[120px] typing-cursor"></div>
+                </div>
+                <div class="flex justify-end">
+                    <button id="boss-next-btn" onclick="bossSystem.next()" class="group relative px-6 md:px-8 py-2 md:py-3 text-white font-bold rounded transition-all overflow-hidden text-sm" style="background: var(--accent);">
+                        <span class="relative z-10 flex items-center gap-2">
+                            ДАЛЕЕ
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const themeSystem = {
+            current: 'dark',
+            init: () => {
+                const saved = localStorage.getItem('crisisHQ_theme');
+                if (saved === 'light' || saved === 'dark') themeSystem.current = saved;
+                else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) themeSystem.current = 'light';
+                themeSystem.apply();
+            },
+            toggle: () => {
+                themeSystem.current = themeSystem.current === 'dark' ? 'light' : 'dark';
+                localStorage.setItem('crisisHQ_theme', themeSystem.current);
+                themeSystem.apply();
+                const meta = document.querySelector('meta[name="theme-color"]');
+                if (meta) meta.content = themeSystem.current === 'dark' ? '#0f172a' : '#f1f5f9';
+                setTimeout(() => ui.drawCity(), 50);
+            },
+            apply: () => { document.body.setAttribute('data-theme', themeSystem.current); }
+        };
+
+        const mobileNav = {
+            current: 0,
+            switchTo: (index) => {
+                mobileNav.current = index;
+                document.querySelectorAll('.mobile-section').forEach((el, i) => el.classList.toggle('active', i === index));
+                document.querySelectorAll('.nav-item').forEach((el, i) => el.classList.toggle('active', i === index));
+                if (index === 1) setTimeout(() => ui.drawCity(), 100);
+            }
+        };
+
+        const CONFIG = { maxDays: 60, startBudget: 1200, startTrust: 75, startFood: 120, startEnergy: 120, startPolCap: 60, hiddenStatsMax: 100 };
+
+        const RESOURCES = {
+            BUDGET: { id: 'budget', name: 'Бюджет', icon: '$', color: '#10b981', bg: 'rgba(16, 185, 129, 0.15)' },
+            TRUST: { id: 'trust', name: 'Доверие', icon: '♥', color: '#ec4899', bg: 'rgba(236, 72, 153, 0.15)' },
+            FOOD: { id: 'food', name: 'Продовольствие', icon: '🌾', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.15)' },
+            ENERGY: { id: 'energy', name: 'Энергия', icon: '⚡', color: '#06b6d4', bg: 'rgba(6, 182, 212, 0.15)' },
+            POL_CAP: { id: 'polCap', name: 'Полит. Капитал', icon: '★', color: '#6366f1', bg: 'rgba(99, 102, 241, 0.15)' }
+        };
+
+        class Consequence {
+            constructor(name, triggerDay, effectFn, description) {
+                this.name = name; this.triggerDay = triggerDay; this.effectFn = effectFn; this.description = description;
+            }
+        }
+
+        class Action {
+            constructor(id, name, cost, desc, effectFn) {
+                this.id = id; this.name = name; this.cost = cost; this.desc = desc; this.effectFn = effectFn;
+            }
+        }
+
+        class GameState {
+            constructor() {
+                this.day = 1;
+                this.resources = { budget: CONFIG.startBudget, trust: CONFIG.startTrust, food: CONFIG.startFood, energy: CONFIG.startEnergy, polCap: CONFIG.startPolCap };
+                this.hidden = { infrastructureFatigue: 10, corruption: 5, externalThreat: 0 };
+                this.economy = { foodPrice: 1.0, energyPrice: 1.0, constructionCostMult: 1.0 };
+                this.consequences = [];
+                this.history = [];
+                this.isGameOver = false;
+                this.resourceHistory = { budget: [CONFIG.startBudget], trust: [CONFIG.startTrust], food: [CONFIG.startFood], energy: [CONFIG.startEnergy] };
+            }
+            addLog(msg, type = 'info') {
+                this.history.unshift({ day: this.day, msg, type });
+                if (this.history.length > 50) this.history.pop();
+            }
+            recordHistory() {
+                this.resourceHistory.budget.push(this.resources.budget);
+                this.resourceHistory.trust.push(this.resources.trust);
+                this.resourceHistory.food.push(this.resources.food);
+                this.resourceHistory.energy.push(this.resources.energy);
+                if (this.resourceHistory.budget.length > 10) {
+                    this.resourceHistory.budget.shift(); this.resourceHistory.trust.shift();
+                    this.resourceHistory.food.shift(); this.resourceHistory.energy.shift();
+                }
+            }
+            modifyResource(key, amount) {
+                this.resources[key] += amount;
+                if (key === 'trust') this.resources.trust = Math.min(100, Math.max(0, this.resources.trust));
+                if (key === 'food') this.resources.food = Math.max(0, this.resources.food);
+                if (key === 'energy') this.resources.energy = Math.max(0, this.resources.energy);
+                if (key === 'budget') this.resources.budget = Math.max(0, this.resources.budget);
+                if (key === 'food' && amount < 0) this.economy.foodPrice *= 1.05;
+                if (key === 'energy' && amount < 0) this.economy.energyPrice *= 1.05;
+            }
+            checkWinLoss() {
+                if (this.day > CONFIG.maxDays) return 'WIN';
+                if (this.resources.trust <= 20) return 'LOSS_TRUST';
+                if (this.resources.budget < -500) return 'LOSS_DEFAULT';
+                if (this.resources.food <= 0) return 'LOSS_STARVATION';
+                return null;
+            }
+        }
+
+        const ACTIONS = [
+            new Action('buy_food', 'Закупка зерна', { budget: 100 }, 'Купить продовольствие на рынке.', (state) => {
+                const amount = Math.floor(50 / state.economy.foodPrice);
+                state.modifyResource('food', amount); state.modifyResource('budget', -100);
+                state.addLog(`Закуплено ${amount} ед. продовольствия.`);
+            }),
+            new Action('subsidy', 'Социальные выплаты', { budget: 200, polCap: 10 }, 'Раздать деньги населению.', (state) => {
+                state.modifyResource('trust', 10); state.modifyResource('budget', -200); state.modifyResource('polCap', -10);
+                state.addLog('Проведены социальные выплаты. Доверие выросло.', 'success');
+            }),
+            new Action('propaganda', 'Пропаганда', { budget: 50, polCap: 5 }, 'Запустить информационную кампанию.', (state) => {
+                state.modifyResource('trust', 5); state.modifyResource('polCap', -5); state.hidden.corruption += 2;
+                state.addLog('Информационный шум создан. Граждане спокойны.');
+            }),
+            new Action('repair_infra', 'Ремонт инфраструктуры', { budget: 300 }, 'Вложить средства в дороги и трубы.', (state) => {
+                state.hidden.infrastructureFatigue = Math.max(0, state.hidden.infrastructureFatigue - 15);
+                state.modifyResource('budget', -300);
+                state.addLog('Проведен срочный ремонт сетей.', 'success');
+                state.consequences.push(new Consequence('Эффект ремонта', state.day + 3, (s) => {
+                    s.modifyResource('energy', 20); s.addLog('Отремонтированные сети начали работать эффективнее.', 'success');
+                }, 'Ремонт дал плоды.'));
+            }),
+            new Action('anti_corrupt', 'Антикоррупционная проверка', { polCap: 20 }, 'Провести рейды в министерствах.', (state) => {
+                const recovered = Math.floor(state.hidden.corruption * 5);
+                state.hidden.corruption = Math.max(0, state.hidden.corruption - 10);
+                state.modifyResource('budget', recovered); state.modifyResource('trust', 2); state.modifyResource('polCap', -20);
+                state.addLog(`Выявлено хищений на ${recovered}$. Коррупция снижена.`);
+            }),
+            new Action('stockpile', 'Создать резерв', { budget: 150 }, 'Запасы на черный день.', (state) => {
+                state.modifyResource('food', 30); state.modifyResource('energy', 30); state.modifyResource('budget', -150);
+                state.addLog('Складские запасы пополнены.');
+            }),
+            new Action('tax_hike', 'Повысить налоги', { polCap: 15 }, 'Экстренный сбор средств.', (state) => {
+                state.modifyResource('budget', 400); state.modifyResource('trust', -15); state.modifyResource('polCap', -15);
+                state.hidden.externalThreat += 5;
+                state.addLog('Налоги повышены. Бюджет пополнен, народ зол.', 'warning');
+            }),
+            new Action('diplomacy', 'Дипломатическая миссия', { budget: 250, polCap: 10 }, 'Снизить внешнюю угрозу переговорами.', (state) => {
+                state.hidden.externalThreat = Math.max(0, state.hidden.externalThreat - 15);
+                state.modifyResource('budget', -250); state.modifyResource('polCap', -10); state.modifyResource('trust', 3);
+                state.addLog('Дипломатические переговоры прошли успешно.', 'success');
+            }),
+            new Action('emergency_fund', 'Резервный фонд', { budget: 400 }, 'Создать финансовую подушку безопасности.', (state) => {
+                state.consequences.push(new Consequence('Дивиденды резерва', state.day + 4, (s) => {
+                    s.modifyResource('budget', 200); s.addLog('Резервный фонд принёс дивиденды.', 'success');
+                }, 'Резерв дал прибыль.'));
+                state.modifyResource('budget', -400); state.addLog('Резервный фонд создан.');
+            })
+        ];
+
+        const CRISES = [
+            { title: "Прорыв дамбы", desc: "Весенние паводки разрушили старую дамбу на окраине города.", check: (s) => s.hidden.infrastructureFatigue > 40, effect: (s) => { s.modifyResource('budget', -300); s.modifyResource('trust', -10); s.hidden.infrastructureFatigue += 10; return "Ущерб инфраструктуре и бюджету. Район затоплен."; } },
+            { title: "Обрушение моста", desc: "Старый мост через реку не выдержал нагрузки и рухнул.", check: (s) => s.hidden.infrastructureFatigue > 55, effect: (s) => { s.modifyResource('budget', -400); s.modifyResource('trust', -8); s.hidden.infrastructureFatigue += 15; return "Транспортный коллапс. Погибли 3 человека."; } },
+            { title: "Блэкаут", desc: "Энергосеть не выдержала пиковой нагрузки.", check: (s) => s.hidden.infrastructureFatigue > 45 && s.resources.energy < 40, effect: (s) => { s.modifyResource('energy', -30); s.modifyResource('trust', -12); s.modifyResource('budget', -200); return "Город остался без света на 2 дня."; } },
+            { title: "Авария на водопроводе", desc: "Прорыв магистральной трубы оставил районы без воды.", check: (s) => s.hidden.infrastructureFatigue > 35, effect: (s) => { s.modifyResource('budget', -150); s.modifyResource('trust', -5); s.hidden.infrastructureFatigue += 5; return "Экстренный завоз воды. Жители в ярости."; } },
+            { title: "Дефицит импорта", desc: "Границы закрыты, цены на продовольствие взлетели.", check: (s) => s.economy.foodPrice > 1.5, effect: (s) => { s.economy.foodPrice *= 1.2; s.modifyResource('trust', -5); return "Цены на еду выросли еще сильнее."; } },
+            { title: "Финансовый кризис", desc: "Местные банки начали терять ликвидность.", check: (s) => s.resources.budget < 300 && s.resources.trust < 50, effect: (s) => { s.modifyResource('budget', -250); s.modifyResource('trust', -10); return "Паника среди вкладчиков."; } },
+            { title: "Забастовка докеров", desc: "Порт остановлен. Грузы не прибывают.", check: (s) => s.resources.trust < 40, effect: (s) => { s.modifyResource('food', -25); s.modifyResource('budget', -100); s.modifyResource('trust', -5); return "Порт парализован."; } },
+            { title: "Массовые беспорядки", desc: "Граждане вышли на улицы из-за низкого доверия.", check: (s) => s.resources.trust < 30, effect: (s) => { s.modifyResource('polCap', -20); s.modifyResource('budget', -100); return "Потерян политический капитал на усмирение толпы."; } },
+            { title: "Миграционный кризис", desc: "Поток беженцев из соседнего региона хлынул в город.", check: (s) => s.hidden.externalThreat > 25 && Math.random() > 0.5, effect: (s) => { s.modifyResource('food', -20); s.modifyResource('budget', -150); s.modifyResource('trust', -8); return "Лагеря переполнены."; } },
+            { title: "Эпидемия гриппа", desc: "Новый штамм вируса распространяется в переполненных районах.", check: (s) => s.hidden.infrastructureFatigue > 30 && Math.random() > 0.6, effect: (s) => { s.modifyResource('trust', -10); s.modifyResource('budget', -200); s.consequences.push(new Consequence('Волна эпидемии', s.day + 2, (ss) => { ss.modifyResource('trust', -5); ss.addLog('Эпидемия достигла пика.', 'danger'); }, 'Эпидемия усилилась.')); return "Больницы переполнены. Карантин в 3 районах."; } },
+            { title: "Кибератака", desc: "Хакеры атаковали энергосеть и банковскую систему.", check: (s) => s.hidden.externalThreat > 30, effect: (s) => { s.modifyResource('energy', -40); s.modifyResource('budget', -150); s.hidden.externalThreat -= 10; return "Потеря энергии и финансовых данных."; } },
+            { title: "Шпионский скандал", desc: "Выявлена сеть иностранных агентов в правительстве.", check: (s) => s.hidden.externalThreat > 40, effect: (s) => { s.modifyResource('polCap', -15); s.modifyResource('trust', -8); s.hidden.externalThreat -= 5; return "Политический кризис. Несколько министров арестованы."; } },
+            { title: "Диверсия на заводе", desc: "Неизвестные повредили критическую инфраструктуру.", check: (s) => s.hidden.externalThreat > 35, effect: (s) => { s.modifyResource('energy', -25); s.modifyResource('budget', -200); s.hidden.infrastructureFatigue += 10; return "Завод остановлен."; } },
+            { title: "Дипломатический инцидент", desc: "Посол соседней страны отозван для консультаций.", check: (s) => s.hidden.externalThreat > 50, effect: (s) => { s.modifyResource('polCap', -10); s.modifyResource('budget', -100); s.economy.foodPrice *= 1.1; return "Торговые соглашения под угрозой срыва."; } },
+            { title: "Расхищение бюджета", desc: "Аудит выявил масштабные хищения в министерствах.", check: (s) => s.hidden.corruption > 40, effect: (s) => { s.modifyResource('budget', -250); s.modifyResource('trust', -10); s.hidden.corruption += 5; return "Миллионы исчезли."; } },
+            { title: "Взяточничество в мэрии", desc: "Журналисты раскрыли схему откатов при госзакупках.", check: (s) => s.hidden.corruption > 50, effect: (s) => { s.modifyResource('trust', -12); s.modifyResource('polCap', -10); return "Скандал в прессе."; } },
+            { title: "Слухи о чуме", desc: "В городе ходят слухи о новой болезни.", check: (s) => Math.random() > 0.75, effect: (s) => { s.modifyResource('trust', -5); s.hidden.corruption += 5; return "Паника снижает доверие."; } },
+            { title: "Засуха", desc: "Аномальная жара уничтожила урожай в регионе.", check: (s) => Math.random() > 0.8, effect: (s) => { s.modifyResource('food', -30); s.economy.foodPrice *= 1.15; s.modifyResource('trust', -5); return "Цены на продукты резко выросли."; } },
+            { title: "Террористическая угроза", desc: "Спецслужбы перехватили сообщение о готовящемся теракте.", check: (s) => s.hidden.externalThreat > 45, effect: (s) => { s.modifyResource('budget', -200); s.modifyResource('trust', -8); s.modifyResource('polCap', -5); s.consequences.push(new Consequence('Ложная тревога?', s.day + 2, (ss) => { if (Math.random() > 0.5) { ss.modifyResource('trust', 5); ss.addLog('Теракт предотвращён.', 'success'); } else { ss.modifyResource('trust', -15); ss.modifyResource('budget', -300); ss.addLog('Теракт произошёл.', 'danger'); } }, 'Развязка террористической угрозы.')); return "Город на осадном положении."; } },
+            { title: "Информационная война", desc: "Враждебные силы запустили кампанию дезинформации.", check: (s) => s.hidden.externalThreat > 30 && Math.random() > 0.6, effect: (s) => { s.modifyResource('trust', -10); s.modifyResource('polCap', -5); return "Фейковые новости сеют панику."; } },
+            { title: "Радиоактивная утечка", desc: "На старой АЭС зафиксирована утечка в контуре охлаждения.", check: (s) => s.hidden.infrastructureFatigue > 50 && Math.random() > 0.7, effect: (s) => { s.modifyResource('budget', -400); s.modifyResource('trust', -15); s.modifyResource('energy', -20); s.hidden.infrastructureFatigue += 10; return "Эвакуация 3 районов."; } },
+            { title: "Пожар на складе", desc: "Крупный склад с гуманитарной помощью охвачен огнём.", check: (s) => s.resources.food < 50 && Math.random() > 0.7, effect: (s) => { s.modifyResource('food', -20); s.modifyResource('budget', -100); return "Значительная часть запасов уничтожена."; } },
+            { title: "Утечка данных граждан", desc: "Хакеры выложили в сеть личные данные миллионов жителей.", check: (s) => s.hidden.externalThreat > 25 && Math.random() > 0.7, effect: (s) => { s.modifyResource('trust', -10); s.modifyResource('polCap', -8); return "Массовые жалобы."; } },
+            { title: "Землетрясение", desc: "Лёгкие толчки повредили старые здания.", check: (s) => s.hidden.infrastructureFatigue > 40 && Math.random() > 0.8, effect: (s) => { s.modifyResource('budget', -350); s.modifyResource('trust', -8); s.hidden.infrastructureFatigue += 12; return "Десятки зданий признаны аварийными."; } },
+            { title: "Валютный кризис", desc: "Национальная валюта резко обвалилась.", check: (s) => s.resources.trust < 35 && Math.random() > 0.7, effect: (s) => { s.modifyResource('budget', -300); s.economy.foodPrice *= 1.25; s.economy.energyPrice *= 1.2; return "Импортируемые товары стали неподъёмными."; } },
+            { title: "Учительская забастовка", desc: "Педагоги требуют повышения зарплат.", check: (s) => s.resources.trust < 45 && Math.random() > 0.7, effect: (s) => { s.modifyResource('trust', -7); s.modifyResource('budget', -150); return "Школы закрыты."; } },
+            { title: "Экологическая катастрофа", desc: "Промышленные отходы попали в реку.", check: (s) => s.hidden.corruption > 35 && Math.random() > 0.75, effect: (s) => { s.modifyResource('trust', -12); s.modifyResource('budget', -250); return "Водозабор остановлен."; } }
+        ];
+
+        const dailyReport = {
+            getStatus: (state) => {
+                const r = state.resources, h = state.hidden; let score = 0;
+                if (r.trust < 30) score += 3; else if (r.trust < 50) score += 1;
+                if (r.food < 30) score += 3; else if (r.food < 50) score += 1;
+                if (r.energy < 30) score += 3; else if (r.energy < 50) score += 1;
+                if (r.budget < 200) score += 2; if (r.polCap < 15) score += 1;
+                if (h.infrastructureFatigue > 60) score += 3; else if (h.infrastructureFatigue > 40) score += 1;
+                if (h.corruption > 60) score += 2; else if (h.corruption > 40) score += 1;
+                if (h.externalThreat > 60) score += 3; else if (h.externalThreat > 40) score += 1;
+                if (score >= 8) return 'critical'; if (score >= 4) return 'worry'; return 'stable';
+            },
+            generateSummary: (state, status) => {
+                const weeksLeft = CONFIG.maxDays - state.day + 1;
+                const intros = {
+                    stable: [`Ситуация под контролем. До конца миссии ${weeksLeft} недел${weeksLeft === 1 ? 'я' : weeksLeft < 5 ? 'и' : 'ь'}.`, `Обстановка стабильная.`, `Кризисная обстановка не выходит из-под контроля.`],
+                    worry: [`Ситуация вызывает тревогу. Несколько показателей приближаются к критическим.`, `Обстановка накаляется.`, `Напряжение в городе растёт.`],
+                    critical: [`КРИТИЧЕСКАЯ СИТУАЦИЯ. Необходимы экстренные меры.`, `Штаб работает в режиме ЧС.`, `Обстановка катастрофическая.`]
+                };
+                const arr = intros[status]; return arr[Math.floor(Math.random() * arr.length)];
+            },
+            analyzeResources: (state) => {
+                const r = state.resources, h = state.resourceHistory, lines = [];
+                const budgetTrend = h.budget.length > 1 ? h.budget[h.budget.length-1] - h.budget[h.budget.length-2] : 0;
+                if (r.budget < 200) lines.push({ icon: '⚠️', text: `Бюджет критически мал ($${Math.floor(r.budget)}).`, color: 'color: var(--danger);' });
+                else if (r.budget < 400) lines.push({ icon: '💰', text: `Бюджет ограничен ($${Math.floor(r.budget)}).`, color: 'color: var(--warning);' });
+                else { const t = budgetTrend > 0 ? 'растёт' : budgetTrend < 0 ? 'падает' : 'стабилен'; lines.push({ icon: '💰', text: `Бюджет $${Math.floor(r.budget)} — ${t}.`, color: 'color: var(--success);' }); }
+                if (r.trust < 30) lines.push({ icon: '🔥', text: `Доверие на грани (${Math.floor(r.trust)}%).`, color: 'color: var(--danger);' });
+                else if (r.trust < 50) lines.push({ icon: '💔', text: `Доверие падает (${Math.floor(r.trust)}%).`, color: 'color: var(--warning);' });
+                else if (r.trust > 75) lines.push({ icon: '♥', text: `Доверие высоко (${Math.floor(r.trust)}%).`, color: 'color: var(--success);' });
+                else lines.push({ icon: '♥', text: `Доверие стабильно (${Math.floor(r.trust)}%).`, color: 'color: var(--text-secondary);' });
+                if (r.food < 30) lines.push({ icon: '🌾', text: `Продовольствия КРИТИЧЕСКИ мало (${Math.floor(r.food)}).`, color: 'color: var(--danger);' });
+                else if (r.food < 60) lines.push({ icon: '🌾', text: `Запасы еды истощаются (${Math.floor(r.food)}).`, color: 'color: var(--warning);' });
+                else lines.push({ icon: '🌾', text: `Продовольствия достаточно (${Math.floor(r.food)}).`, color: 'color: var(--success);' });
+                if (r.energy < 30) lines.push({ icon: '⚡', text: `Энергии КРИТИЧЕСКИ мало (${Math.floor(r.energy)}).`, color: 'color: var(--danger);' });
+                else if (r.energy < 60) lines.push({ icon: '⚡', text: `Энергозапасы снижены (${Math.floor(r.energy)}).`, color: 'color: var(--warning);' });
+                else lines.push({ icon: '⚡', text: `Энергосистема стабильна (${Math.floor(r.energy)}).`, color: 'color: var(--success);' });
+                if (r.polCap < 15) lines.push({ icon: '★', text: `Полит. капитал на исходе (${Math.floor(r.polCap)}).`, color: 'color: var(--warning);' });
+                return lines;
+            },
+            analyzeIntel: (state) => {
+                const h = state.hidden, lines = [];
+                if (h.infrastructureFatigue > 70) lines.push({ icon: '🏚️', text: 'ДОНОС: Инфраструктура на грани коллапса.', color: 'color: var(--danger);' });
+                else if (h.infrastructureFatigue > 45) lines.push({ icon: '🏚️', text: 'СЛУХ: Мосты скрипят под нагрузкой.', color: 'color: var(--warning);' });
+                else if (h.infrastructureFatigue > 25) lines.push({ icon: '🏚️', text: 'ЗАМЕТКА: Изношенность некоторых узлов.', color: 'color: var(--warning);' });
+                else lines.push({ icon: '🏚️', text: 'ИНФОРМАЦИЯ: Инфраструктура в рабочем состоянии.', color: 'color: var(--success);' });
+                if (h.corruption > 70) lines.push({ icon: '🐀', text: 'СРОЧНО: Чиновники открыто воруют.', color: 'color: var(--danger);' });
+                else if (h.corruption > 45) lines.push({ icon: '🐀', text: 'СЛУХ: В министерствах шепчутся об откатах.', color: 'color: var(--warning);' });
+                else if (h.corruption > 25) lines.push({ icon: '🐀', text: 'ЗАМЕТКА: Отдельные случаи злоупотреблений.', color: 'color: var(--warning);' });
+                else lines.push({ icon: '🐀', text: 'ИНФОРМАЦИЯ: Чиновники ведут себя честно.', color: 'color: var(--success);' });
+                if (h.externalThreat > 70) lines.push({ icon: '🎯', text: 'ТРЕВОГА: Подготовка масштабной операции против нас.', color: 'color: var(--danger);' });
+                else if (h.externalThreat > 45) lines.push({ icon: '🎯', text: 'СЛУХ: У границ подозрительная активность.', color: 'color: var(--warning);' });
+                else if (h.externalThreat > 25) lines.push({ icon: '🎯', text: 'ЗАМЕТКА: Перехвачены враждебные сигналы.', color: 'color: var(--warning);' });
+                else lines.push({ icon: '🎯', text: 'ИНФОРМАЦИЯ: Внешние границы спокойны.', color: 'color: var(--success);' });
+                return lines;
+            },
+            analyzeEconomy: (state) => {
+                const e = state.economy, parts = [];
+                if (e.foodPrice > 2.0) parts.push(`<span style="color: var(--danger);">Цены на продовольствие взлетели (×${e.foodPrice.toFixed(2)}).</span>`);
+                else if (e.foodPrice > 1.3) parts.push(`<span style="color: var(--warning);">Цены на еду растут (×${e.foodPrice.toFixed(2)}).</span>`);
+                else parts.push(`<span style="color: var(--success);">Цены на продовольствие стабильны (×${e.foodPrice.toFixed(2)}).</span>`);
+                if (e.energyPrice > 1.5) parts.push(`<span style="color: var(--danger);">Энергоносители дорожают (×${e.energyPrice.toFixed(2)}).</span>`);
+                else if (e.energyPrice > 1.2) parts.push(`<span style="color: var(--warning);">Энергорынок напряжён (×${e.energyPrice.toFixed(2)}).</span>`);
+                else parts.push(`<span style="color: var(--success);">Энергорынок стабилен (×${e.energyPrice.toFixed(2)}).</span>`);
+                const taxIncome = 50 + (state.resources.trust * 2);
+                parts.push(`<span style="color: var(--text-secondary);">Налоговые поступления: ~$${Math.floor(taxIncome)}/неделю.</span>`);
+                return parts.join(' ');
+            },
+            generateRecommendations: (state) => {
+                const recs = [], r = state.resources, h = state.hidden;
+                if (r.food < 40) recs.push({ priority: 'urgent', text: 'СРОЧНО: Закупить продовольствие. Голод неизбежен.', actionId: 'buy_food' });
+                if (r.trust < 35) recs.push({ priority: 'urgent', text: 'КРИТИЧНО: Поднять доверие народа.', actionId: 'subsidy' });
+                if (r.energy < 40) recs.push({ priority: 'urgent', text: 'ВНИМАНИЕ: Энергии критически мало.', actionId: 'stockpile' });
+                if (h.infrastructureFatigue > 50) recs.push({ priority: 'urgent', text: 'ТРЕБУЕТСЯ: Немедленный ремонт инфраструктуры.', actionId: 'repair_infra' });
+                if (h.corruption > 50) recs.push({ priority: 'warning', text: 'РЕКОМЕНДАЦИЯ: Провести антикоррупционную проверку.', actionId: 'anti_corrupt' });
+                if (h.externalThreat > 45) recs.push({ priority: 'warning', text: 'РЕКОМЕНДАЦИЯ: Дипломатическая миссия снизит угрозу.', actionId: 'diplomacy' });
+                if (r.budget < 300) recs.push({ priority: 'warning', text: 'СОВЕТ: Бюджет истощается. Повысьте налоги.', actionId: 'tax_hike' });
+                if (recs.length === 0) recs.push({ priority: 'info', text: 'Все системы в норме. Продолжайте текущий курс.', actionId: null });
+                return recs.slice(0, 4);
+            },
+            show: () => {
+                const state = game.state, status = this.getStatus(state);
+                document.getElementById('report-week').innerText = state.day;
+                const badge = document.getElementById('report-status-badge'), statusText = document.getElementById('report-status-text');
+                badge.className = 'status-badge';
+                if (status === 'critical') { badge.classList.add('status-critical'); statusText.innerText = 'КРИЗИС'; }
+                else if (status === 'worry') { badge.classList.add('status-worry'); statusText.innerText = 'ТРЕВОГА'; }
+                else { badge.classList.add('status-stable'); statusText.innerText = 'СТАБИЛЬНО'; }
+                document.getElementById('report-summary').innerText = this.generateSummary(state, status);
+                const resContainer = document.getElementById('report-resources'); resContainer.innerHTML = '';
+                this.analyzeResources(state).forEach(line => {
+                    const div = document.createElement('div'); div.className = 'text-sm flex items-start gap-2';
+                    div.setAttribute('style', line.color); div.innerHTML = `<span>${line.icon}</span><span>${line.text}</span>`;
+                    resContainer.appendChild(div);
+                });
+                const intelContainer = document.getElementById('report-intel'); intelContainer.innerHTML = '';
+                this.analyzeIntel(state).forEach(line => {
+                    const div = document.createElement('div'); div.className = 'text-sm flex items-start gap-2';
+                    div.setAttribute('style', line.color); div.innerHTML = `<span>${line.icon}</span><span>${line.text}</span>`;
+                    intelContainer.appendChild(div);
+                });
+                document.getElementById('report-economy').innerHTML = this.analyzeEconomy(state);
+                const recContainer = document.getElementById('report-recommendations'); recContainer.innerHTML = '';
+                this.generateRecommendations(state).forEach(rec => {
+                    const div = document.createElement('div'); div.className = `recommendation-card ${rec.priority}`;
+                    div.innerHTML = `<div class="text-sm" style="color: var(--text-primary);">${rec.text}</div>`;
+                    if (rec.actionId) {
+                        div.onclick = () => { const action = ACTIONS.find(a => a.id === rec.actionId); if (action) { dailyReport.close(); setTimeout(() => game.performAction(action), 300); } };
+                        div.innerHTML += `<div class="text-[10px] mt-1 uppercase tracking-widest" style="color: var(--accent);">→ Нажмите, чтобы выполнить приказ</div>`;
+                    }
+                    recContainer.appendChild(div);
+                });
+                const pendingWrap = document.getElementById('report-pending-wrap'), pendingContainer = document.getElementById('report-pending');
+                pendingContainer.innerHTML = '';
+                if (state.consequences.length > 0) {
+                    pendingWrap.classList.remove('hidden');
+                    state.consequences.forEach(c => {
+                        const div = document.createElement('div'); const daysLeft = c.triggerDay - state.day;
+                        div.className = 'text-sm flex items-center gap-2'; div.style.color = '#a855f7';
+                        div.innerHTML = `<span>⏳</span><span>${c.name} — через ${daysLeft} недел${daysLeft === 1 ? 'ю' : daysLeft < 5 ? 'и' : 'ь'}</span>`;
+                        pendingContainer.appendChild(div);
+                    });
+                } else pendingWrap.classList.add('hidden');
+                document.getElementById('daily-report-modal').classList.remove('hidden');
+            },
+            close: () => { document.getElementById('daily-report-modal').classList.add('hidden'); }
+        };
+
+        const tutorialSystem = {
+            steps: [
+                { target: '#panel-resources', text: 'Это ваши <b style="color:#fbbf24">ресурсы</b>. Бюджет, доверие, продовольствие, энергия и политический капитал.', position: 'right' },
+                { target: '#panel-hidden', text: 'Здесь <b style="color:#fbbf24">скрытые индикаторы</b>: усталость инфраструктуры, коррупция, внешняя угроза.', position: 'right' },
+                { target: '#btn-next-turn', text: 'Эта кнопка продвигает время на <b style="color:#fbbf24">неделю вперёд</b>. Каждое утро вы будете получать секретную сводку.', position: 'bottom' },
+                { target: '#panel-actions', text: 'Справа — <b style="color:#fbbf24">ваши приказы</b>. Каждое действие имеет цену и отложенные последствия.', position: 'left' },
+                { target: '#log-container', text: 'Журнал операций. <b style="color:#fbbf24">Удачи, глава штаба!</b> Держитесь 60 недель.', position: 'top' }
+            ],
+            currentStep: 0, active: false, lastHighlighted: null,
+            start: () => {
+                if (localStorage.getItem('crisisHQ_tutorialDone')) return;
+                this.active = true; this.currentStep = 0;
+                document.getElementById('tutorial-dim').classList.remove('hidden');
+                this.showStep();
+            },
+            showStep: () => {
+                if (this.currentStep >= this.steps.length) { this.finish(); return; }
+                const step = this.steps[this.currentStep];
+                const targetEl = document.querySelector(step.target);
+                if (!targetEl) { this.next(); return; }
+                if (this.lastHighlighted) this.lastHighlighted.classList.remove('tutorial-highlight');
+                targetEl.classList.add('tutorial-highlight'); this.lastHighlighted = targetEl;
+                const rect = targetEl.getBoundingClientRect();
+                const pointer = document.getElementById('tutorial-pointer'), tooltip = document.getElementById('tutorial-tooltip');
+                let pointerX, pointerY, tooltipX, tooltipY;
+                if (step.position === 'right') { pointerX = rect.left - 70; pointerY = rect.top + rect.height / 2 - 32; tooltipX = rect.right + 20; tooltipY = rect.top + rect.height / 2 - 60; }
+                else if (step.position === 'left') { pointerX = rect.right + 10; pointerY = rect.top + rect.height / 2 - 32; tooltipX = rect.left - 340; tooltipY = rect.top + rect.height / 2 - 60; }
+                else if (step.position === 'bottom') { pointerX = rect.left + rect.width / 2 - 32; pointerY = rect.bottom + 10; tooltipX = rect.left + rect.width / 2 - 160; tooltipY = rect.bottom + 80; }
+                else if (step.position === 'top') { pointerX = rect.left + rect.width / 2 - 32; pointerY = rect.top - 70; tooltipX = rect.left + rect.width / 2 - 160; tooltipY = rect.top - 180; }
+                pointerX = Math.max(10, Math.min(window.innerWidth - 80, pointerX));
+                pointerY = Math.max(10, Math.min(window.innerHeight - 80, pointerY));
+                tooltipX = Math.max(10, Math.min(window.innerWidth - 340, tooltipX));
+                tooltipY = Math.max(10, Math.min(window.innerHeight - 200, tooltipY));
+                pointer.style.left = pointerX + 'px'; pointer.style.top = pointerY + 'px';
+                tooltip.style.left = tooltipX + 'px'; tooltip.style.top = tooltipY + 'px';
+                document.getElementById('tip-text-content').innerHTML = step.text;
+                document.getElementById('tip-counter').innerText = `${this.currentStep + 1} / ${this.steps.length}`;
+                pointer.classList.remove('hidden'); tooltip.classList.remove('hidden'); tooltip.style.opacity = '1';
+            },
+            next: () => { this.currentStep++; if (this.currentStep >= this.steps.length) this.finish(); else this.showStep(); },
+            skip: () => { this.finish(); },
+            finish: () => {
+                this.active = false;
+                document.getElementById('tutorial-pointer').classList.add('hidden');
+                document.getElementById('tutorial-tooltip').classList.add('hidden');
+                document.getElementById('tutorial-dim').classList.add('hidden');
+                if (this.lastHighlighted) this.lastHighlighted.classList.remove('tutorial-highlight');
+                localStorage.setItem('crisisHQ_tutorialDone', '1');
+                ui.addLog({ day: 1, msg: "Обучение завершено. Приступайте к работе.", type: 'success' });
+            }
+        };
+
+        const ui = {
+            init: () => { ui.renderResources(); ui.renderActions(); ui.updateHiddenStats(); ui.drawCity(); },
+            renderResources: () => {
+                const container = document.getElementById('resources-container'); container.innerHTML = '';
+                Object.values(RESOURCES).forEach(res => {
+                    const val = game.state.resources[res.id];
+                    const div = document.createElement('div');
+                    div.className = 'resource-card flex items-center justify-between p-2 md:p-3 rounded border';
+                    div.innerHTML = `<div class="flex items-center gap-2 md:gap-3"><div class="w-7 h-7 md:w-8 md:h-8 rounded flex items-center justify-center text-sm md:text-base">${res.icon}</div><span class="text-xs md:text-sm font-medium" style="color: var(--text-secondary);">${res.name}</span></div><span class="font-mono font-bold text-sm md:text-base" style="color: ${res.color};">${Math.floor(val)}</span>`;
+                    div.querySelector('div > div').style.background = res.bg;
+                    container.appendChild(div);
+                });
+                document.getElementById('day-display').innerText = `${game.state.day} / ${CONFIG.maxDays}`;
+            },
+            updateHiddenStats: () => {
+                const s = game.state.hidden;
+                const setStat = (id, val) => {
+                    const bar = document.getElementById(`bar-${id}`), txt = document.getElementById(`stat-${id}`);
+                    bar.style.width = `${val}%`;
+                    let displayVal = "Норма";
+                    if (val > 30) displayVal = "Тревожно"; if (val > 60) displayVal = "КРИТИЧЕСКИ"; if (val > 80) displayVal = "КОЛЛАПС";
+                    txt.innerText = val > 50 ? `${Math.floor(val)}%` : displayVal;
+                    if (val > 60) { txt.className = "font-bold animate-pulse"; txt.style.color = 'var(--danger)'; }
+                };
+                setStat('infra', s.infrastructureFatigue); setStat('corr', s.corruption); setStat('threat', s.externalThreat);
+            },
+            renderActions: () => {
+                const container = document.getElementById('actions-container'); container.innerHTML = '';
+                ACTIONS.forEach(action => {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn-action w-full text-left p-2 md:p-3 rounded border group transition-all';
+                    let costStr = [];
+                    if (action.cost.budget) costStr.push(`<span style="color: var(--success);">$${action.cost.budget}</span>`);
+                    if (action.cost.polCap) costStr.push(`<span style="color: #6366f1;">★${action.cost.polCap}</span>`);
+                    btn.innerHTML = `<div class="flex justify-between items-start mb-1 gap-2"><span class="font-bold text-xs md:text-sm group-hover:text-blue-400" style="color: var(--text-primary);">${action.name}</span><div class="text-[10px] md:text-xs whitespace-nowrap">${costStr.join(' ')}</div></div><p class="text-[10px] md:text-xs leading-tight" style="color: var(--text-muted);">${action.desc}</p>`;
+                    btn.onclick = () => game.performAction(action);
+                    container.appendChild(btn);
+                });
+            },
+            addLog: (entry) => {
+                const container = document.getElementById('log-container');
+                const div = document.createElement('div');
+                div.className = 'log-entry border-l-2 pl-3 py-1';
+                let borderColor = 'var(--border-strong)', textColor = 'var(--text-secondary)';
+                if (entry.type === 'success') borderColor = 'var(--success)';
+                else if (entry.type === 'warning') borderColor = 'var(--warning)';
+                else if (entry.type === 'danger') { borderColor = 'var(--danger)'; textColor = 'var(--danger)'; }
+                div.style.borderLeftColor = borderColor; div.style.color = textColor;
+                div.innerHTML = `<span class="text-[10px] mr-2" style="color: var(--text-muted);">[ДЕНЬ ${entry.day}]</span><span>${entry.msg}</span>`;
+                container.prepend(div);
+            },
+            showOverlay: (title, desc, effectsHtml) => {
+                document.getElementById('overlay-title').innerText = title;
+                document.getElementById('overlay-desc').innerText = desc;
+                document.getElementById('overlay-effects').innerHTML = effectsHtml;
+                document.getElementById('event-overlay').classList.remove('hidden');
+            },
+            closeOverlay: () => { document.getElementById('event-overlay').classList.add('hidden'); },
+            drawCity: () => {
+                const canvas = document.getElementById('cityCanvas');
+                if (!canvas || canvas.offsetWidth === 0) return;
+                const ctx = canvas.getContext('2d');
+                canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
+                const w = canvas.width, h = canvas.height;
+                const isDark = themeSystem.current === 'dark';
+                const trustRatio = game.state.resources.trust / 100;
+                const infraRatio = 1 - (game.state.hidden.infrastructureFatigue / 100);
+                const corruptionRatio = game.state.hidden.corruption / 100;
+
+                const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.75);
+                if (isDark) { skyGrad.addColorStop(0, '#020617'); skyGrad.addColorStop(0.5, '#0f172a'); skyGrad.addColorStop(1, '#1e293b'); }
+                else { skyGrad.addColorStop(0, '#bae6fd'); skyGrad.addColorStop(0.5, '#e0f2fe'); skyGrad.addColorStop(1, '#f1f5f9'); }
+                ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, w, h);
+
+                const celestialX = w * 0.82, celestialY = h * 0.22, celestialR = Math.min(w, h) * 0.08;
+                if (isDark) {
+                    const moonGlow = ctx.createRadialGradient(celestialX, celestialY, 0, celestialX, celestialY, celestialR * 3);
+                    moonGlow.addColorStop(0, 'rgba(226, 232, 240, 0.3)'); moonGlow.addColorStop(0.5, 'rgba(148, 163, 184, 0.1)'); moonGlow.addColorStop(1, 'rgba(148, 163, 184, 0)');
+                    ctx.fillStyle = moonGlow; ctx.fillRect(celestialX - celestialR * 3, celestialY - celestialR * 3, celestialR * 6, celestialR * 6);
+                    ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.arc(celestialX, celestialY, celestialR, 0, Math.PI * 2); ctx.fill();
+                } else {
+                    const sunGlow = ctx.createRadialGradient(celestialX, celestialY, 0, celestialX, celestialY, celestialR * 4);
+                    sunGlow.addColorStop(0, 'rgba(253, 224, 71, 0.6)'); sunGlow.addColorStop(0.3, 'rgba(251, 191, 36, 0.2)'); sunGlow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+                    ctx.fillStyle = sunGlow; ctx.fillRect(celestialX - celestialR * 4, celestialY - celestialR * 4, celestialR * 8, celestialR * 8);
+                    ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(celestialX, celestialY, celestialR, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(celestialX, celestialY, celestialR * 0.7, 0, Math.PI * 2); ctx.fill();
+                }
+
+                if (isDark) {
+                    ctx.fillStyle = '#e2e8f0';
+                    for (let i = 0; i < 40; i++) {
+                        const sx = ((i * 137 + 42) % w), sy = ((i * 53 + 84) % (h * 0.6)), sr = ((i % 3) + 1) * 0.5;
+                        ctx.globalAlpha = 0.4 + (i % 5) * 0.12;
+                        ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+                    }
+                    ctx.globalAlpha = 1;
+                } else {
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                    const drawCloud = (cx, cy, scale) => {
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, 15 * scale, 0, Math.PI * 2);
+                        ctx.arc(cx + 15 * scale, cy - 5 * scale, 18 * scale, 0, Math.PI * 2);
+                        ctx.arc(cx + 32 * scale, cy, 15 * scale, 0, Math.PI * 2);
+                        ctx.arc(cx + 15 * scale, cy + 5 * scale, 14 * scale, 0, Math.PI * 2);
+                        ctx.fill();
+                    };
+                    drawCloud(w * 0.15, h * 0.2, 1.2); drawCloud(w * 0.45, h * 0.12, 0.9); drawCloud(w * 0.65, h * 0.28, 1.0);
+                }
+
+                const groundY = h * 0.78;
+                ctx.fillStyle = isDark ? '#1e293b' : '#cbd5e1';
+                ctx.beginPath(); ctx.moveTo(0, groundY);
+                ctx.lineTo(w * 0.15, groundY - 40); ctx.lineTo(w * 0.3, groundY - 20); ctx.lineTo(w * 0.45, groundY - 55);
+                ctx.lineTo(w * 0.6, groundY - 25); ctx.lineTo(w * 0.75, groundY - 45); ctx.lineTo(w * 0.9, groundY - 15);
+                ctx.lineTo(w, groundY - 30); ctx.lineTo(w, groundY); ctx.closePath(); ctx.fill();
+
+                const groundGrad = ctx.createLinearGradient(0, groundY, 0, h);
+                if (isDark) { groundGrad.addColorStop(0, '#0f172a'); groundGrad.addColorStop(1, '#020617'); }
+                else { groundGrad.addColorStop(0, '#94a3b8'); groundGrad.addColorStop(1, '#64748b'); }
+                ctx.fillStyle = groundGrad; ctx.fillRect(0, groundY, w, h - groundY);
+
+                ctx.strokeStyle = isDark ? '#334155' : '#cbd5e1'; ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
+                ctx.beginPath(); ctx.moveTo(0, groundY + (h - groundY) * 0.5); ctx.lineTo(w, groundY + (h - groundY) * 0.5); ctx.stroke();
+                ctx.setLineDash([]);
+
+                const buildingCount = 14, buildingSpacing = w / buildingCount;
+                const buildingData = []; let seed = 12345;
+                const seededRandom = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+                for (let i = 0; i < buildingCount; i++) {
+                    const baseHeight = 40 + seededRandom() * 90 * infraRatio;
+                    const width = buildingSpacing * 0.65;
+                    const x = i * buildingSpacing + (buildingSpacing - width) / 2;
+                    buildingData.push({ x, width, height: baseHeight, seed: seededRandom() });
+                }
+
+                buildingData.forEach((b) => {
+                    const bx = b.x, bw = b.width, bh = b.height, by = groundY - bh;
+                    ctx.fillStyle = isDark ? 'rgba(0, 0, 0, 0.4)' : 'rgba(71, 85, 105, 0.25)';
+                    ctx.fillRect(bx + 3, by + 3, bw, bh);
+
+                    const bldgGrad = ctx.createLinearGradient(bx, by, bx + bw, by);
+                    if (isDark) { bldgGrad.addColorStop(0, '#1e293b'); bldgGrad.addColorStop(0.5, '#334155'); bldgGrad.addColorStop(1, '#1e293b'); }
+                    else { bldgGrad.addColorStop(0, '#64748b'); bldgGrad.addColorStop(0.5, '#94a3b8'); bldgGrad.addColorStop(1, '#64748b'); }
+                    ctx.fillStyle = bldgGrad; ctx.fillRect(bx, by, bw, bh);
+
+                    ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.3)' : 'rgba(30, 41, 59, 0.4)'; ctx.lineWidth = 1;
+                    ctx.strokeRect(bx, by, bw, bh);
+
+                    ctx.fillStyle = isDark ? '#0f172a' : '#475569'; ctx.fillRect(bx - 2, by - 3, bw + 4, 4);
+
+                    if (b.seed > 0.6) {
+                        ctx.strokeStyle = isDark ? '#64748b' : '#334155'; ctx.lineWidth = 1;
+                        ctx.beginPath(); ctx.moveTo(bx + bw / 2, by - 3); ctx.lineTo(bx + bw / 2, by - 15); ctx.stroke();
+                        ctx.fillStyle = isDark ? '#ef4444' : '#dc2626';
+                        ctx.beginPath(); ctx.arc(bx + bw / 2, by - 15, 1.5, 0, Math.PI * 2); ctx.fill();
+                    }
+
+                    for (let wy = by + 8; wy < groundY - 8; wy += 10) {
+                        for (let wx = bx + 4; wx < bx + bw - 4; wx += 8) {
+                            const isLit = seededRandom() > 0.35;
+                            if (isLit) {
+                                if (isDark) {
+                                    const warmth = seededRandom();
+                                    ctx.fillStyle = warmth > 0.7 ? '#fbbf24' : warmth > 0.4 ? '#fde047' : '#fdba74';
+                                    ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = 4;
+                                } else {
+                                    const reflect = seededRandom();
+                                    ctx.fillStyle = reflect > 0.6 ? '#bae6fd' : reflect > 0.3 ? '#e0f2fe' : '#ffffff';
+                                    ctx.shadowBlur = 0;
+                                }
+                                ctx.fillRect(wx, wy, 4, 5); ctx.shadowBlur = 0;
+                            } else {
+                                ctx.fillStyle = isDark ? '#0f172a' : '#475569'; ctx.fillRect(wx, wy, 4, 5);
+                            }
+                        }
+                    }
+
+                    const doorW = Math.min(8, bw * 0.3), doorH = 12;
+                    ctx.fillStyle = isDark ? '#020617' : '#1e293b';
+                    ctx.fillRect(bx + bw / 2 - doorW / 2, groundY - doorH, doorW, doorH);
+                });
+
+                for (let i = 0; i < 4; i++) {
+                    const lx = w * (0.1 + i * 0.25), ly = groundY;
+                    ctx.strokeStyle = isDark ? '#475569' : '#334155'; ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ly - 25); ctx.stroke();
+                    if (isDark) {
+                        const lightGlow = ctx.createRadialGradient(lx, ly - 25, 0, lx, ly - 25, 20);
+                        lightGlow.addColorStop(0, 'rgba(253, 224, 71, 0.6)'); lightGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+                        ctx.fillStyle = lightGlow; ctx.fillRect(lx - 20, ly - 45, 40, 40);
+                        ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(lx, ly - 25, 2, 0, Math.PI * 2); ctx.fill();
+                    } else {
+                        ctx.fillStyle = '#475569'; ctx.beginPath(); ctx.arc(lx, ly - 25, 2, 0, Math.PI * 2); ctx.fill();
+                    }
+                }
+
+                const cityGlow = ctx.createLinearGradient(0, groundY - 100, 0, groundY);
+                if (isDark) { cityGlow.addColorStop(0, `rgba(56, 189, 248, 0)`); cityGlow.addColorStop(1, `rgba(56, 189, 248, ${trustRatio * 0.15})`); }
+                else { cityGlow.addColorStop(0, `rgba(37, 99, 235, 0)`); cityGlow.addColorStop(1, `rgba(37, 99, 235, ${trustRatio * 0.1})`); }
+                ctx.fillStyle = cityGlow; ctx.fillRect(0, groundY - 100, w, 100);
+
+                if (corruptionRatio > 0.3) {
+                    const smogGrad = ctx.createLinearGradient(0, 0, 0, h * 0.5);
+                    const smogAlpha = corruptionRatio * 0.3;
+                    if (isDark) { smogGrad.addColorStop(0, `rgba(168, 85, 247, 0)`); smogGrad.addColorStop(1, `rgba(168, 85, 247, ${smogAlpha})`); }
+                    else { smogGrad.addColorStop(0, `rgba(147, 51, 234, 0)`); smogGrad.addColorStop(1, `rgba(147, 51, 234, ${smogAlpha * 0.5})`); }
+                    ctx.fillStyle = smogGrad; ctx.fillRect(0, 0, w, h * 0.5);
+                }
+            },
+            gameOver: (reason) => {
+                const modal = document.getElementById('game-over-modal'), title = document.getElementById('go-title'), reasonTxt = document.getElementById('go-reason');
+                modal.classList.remove('hidden');
+                if (reason === 'WIN') { title.innerText = "ПОБЕДА"; title.style.color = 'var(--success)'; reasonTxt.innerText = "Вы успешно управляли городом 60 недель!"; }
+                else {
+                    title.innerText = "ПОРАЖЕНИЕ"; title.style.color = 'var(--danger)';
+                    if (reason === 'LOSS_TRUST') reasonTxt.innerText = "Доверие упало до нуля. Народ сверг власть.";
+                    if (reason === 'LOSS_DEFAULT') reasonTxt.innerText = "Страна объявила дефолт.";
+                    if (reason === 'LOSS_STARVATION') reasonTxt.innerText = "Город остался без еды.";
+                }
+                document.getElementById('go-days').innerText = game.state.day;
+                document.getElementById('go-budget').innerText = Math.floor(game.state.resources.budget);
+                document.getElementById('go-trust').innerText = Math.floor(game.state.resources.trust) + "%";
+            }
+        };
+
+        const rulesSystem = {
+            accept: () => {
+                document.getElementById('rules-modal').classList.add('hidden');
+                setTimeout(() => bossSystem.init(), 300);
+            }
+        };
+
+        const bossSystem = {
+            step: 0,
+            lines: [
+                "Добро пожаловать в Кризисный Штаб, коллега. Я Капитан Вэнс.",
+                "Ситуация в городе накаляется. У нас есть 60 недель, чтобы стабилизировать обстановку.",
+                "Следи за ресурсами. Бюджет тает, доверие падает. Если доверие упадет ниже 20 — нас сметут.",
+                "Не забывай про скрытые угрозы. Инфраструктура ветшает, коррупция растет.",
+                "Каждое утро ты будешь получать секретную сводку с анализом ситуации и рекомендациями.",
+                "Каждое действие имеет цену. Но иногда цена бездействия еще выше. Удачи, глава штаба."
+            ],
+            init: async () => {
+                const imgPrompt = "cyberpunk style portrait of a stern middle-aged man with grey hair and glasses, wearing a dark military-style suit with captain insignia, futuristic office background, blue neon lighting, digital art, serious expression, authoritative pose";
+                const imgUrl = await image_gen(imgPrompt);
+                document.getElementById('boss-img').src = imgUrl;
+                bossSystem.show();
+            },
+            show: () => { document.getElementById('boss-modal').classList.remove('hidden'); bossSystem.step = 0; bossSystem.typeText(bossSystem.lines[0]); },
+            typeText: (text) => {
+                const el = document.getElementById('boss-text'); el.innerHTML = ''; let i = 0;
+                function type() { if (i < text.length) { el.innerHTML += text.charAt(i); i++; setTimeout(type, 30); } }
+                type();
+            },
+            next: () => {
+                bossSystem.step++;
+                if (bossSystem.step < bossSystem.lines.length) bossSystem.typeText(bossSystem.lines[bossSystem.step]);
+                else {
+                    document.getElementById('boss-modal').classList.add('hidden');
+                    ui.addLog({ day: 1, msg: "Капитан Вэнс завершил брифинг.", type: 'info' });
+                    setTimeout(() => tutorialSystem.start(), 500);
+                }
+            }
+        };
+
+        const game = {
+            state: new GameState(),
+            init: () => {
+                ui.init();
+                ui.addLog({ day: 1, msg: "Штаб приступил к работе. Ситуация стабильная.", type: 'info' });
+                setTimeout(() => dailyReport.show(), 1000);
+            },
+            performAction: (action) => {
+                if (action.cost.budget && game.state.resources.budget < action.cost.budget) { alert("Недостаточно бюджета!"); return; }
+                if (action.cost.polCap && game.state.resources.polCap < action.cost.polCap) { alert("Недостаточно политического капитала!"); return; }
+                action.effectFn(game.state);
+                const fatigueGrowth = 1 + (game.state.day / 60);
+                game.state.hidden.infrastructureFatigue += fatigueGrowth;
+                game.state.hidden.corruption += 0.6;
+                ui.renderResources(); ui.updateHiddenStats(); ui.drawCity();
+            },
+            nextTurn: () => {
+                if (game.state.isGameOver) return;
+                game.state.day++; game.state.recordHistory();
+                const triggered = game.state.consequences.filter(c => c.triggerDay === game.state.day);
+                triggered.forEach(c => {
+                    c.effectFn(game.state);
+                    ui.showOverlay("ОТЛОЖЕННОЕ ПОСЛЕДСТВИЕ", c.description, `<div style="color: var(--success);">Эффект активирован: ${c.name}</div>`);
+                });
+                game.state.consequences = game.state.consequences.filter(c => c.triggerDay !== game.state.day);
+                const crisisChance = 0.55 + (game.state.day / 200);
+                if (Math.random() < crisisChance) {
+                    const possibleCrises = CRISES.filter(c => c.check(game.state));
+                    if (possibleCrises.length > 0) {
+                        const crisis = possibleCrises[Math.floor(Math.random() * possibleCrises.length)];
+                        const resultText = crisis.effect(game.state);
+                        ui.showOverlay("КРИЗИС!", crisis.desc, `<div style="color: var(--danger); font-weight: bold; margin-bottom: 4px;">${crisis.title}</div><div>${resultText}</div>`);
+                        ui.addLog({ day: game.state.day, msg: `КРИЗИС: ${crisis.title}`, type: 'danger' });
+                    } else ui.addLog({ day: game.state.day, msg: "День прошел относительно спокойно.", type: 'info' });
+                }
+                const foodCost = 10 + Math.floor(game.state.day / 15), energyCost = 5 + Math.floor(game.state.day / 20);
+                game.state.modifyResource('food', -foodCost); game.state.modifyResource('energy', -energyCost);
+                if (game.state.hidden.corruption > 30) {
+                    const corruptionLoss = Math.floor(game.state.hidden.corruption / 5);
+                    game.state.modifyResource('budget', -corruptionLoss);
+                }
+                const taxIncome = 50 + (game.state.resources.trust * 2);
+                game.state.modifyResource('budget', taxIncome);
+                const status = game.state.checkWinLoss();
+                if (status) { game.state.isGameOver = true; ui.gameOver(status); return; }
+                ui.renderResources(); ui.updateHiddenStats(); ui.drawCity();
+                ui.addLog({ day: game.state.day, msg: `Неделя ${game.state.day}. Расходы покрыты.`, type: 'info' });
+                setTimeout(() => dailyReport.show(), 500);
+            },
+            saveGame: () => {
+                const data = JSON.stringify(game.state);
+                localStorage.setItem('crisisHQ_save', data);
+                const status = document.getElementById('save-status');
+                status.innerText = "Сохранено";
+                setTimeout(() => status.innerText = "Готово", 2000);
+            },
+            loadGame: () => {
+                const data = localStorage.getItem('crisisHQ_save');
+                if (data) {
+                    const parsed = JSON.parse(data);
+                    game.state = Object.assign(new GameState(), parsed);
+                    ui.init();
+                    ui.addLog({ day: game.state.day, msg: "Игра загружена.", type: 'success' });
+                } else alert("Нет сохранения!");
+            }
+        };
+
+        window.addEventListener('load', () => { themeSystem.init(); game.init(); });
+        window.addEventListener('resize', () => { ui.drawCity(); if (tutorialSystem.active) tutorialSystem.showStep(); });
+    </script>
+</body>
+</html>
